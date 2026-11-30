@@ -59,18 +59,5 @@ profiles use mock workers or ARM64 CPU vLLM.
 
 ## Experiments
 
-|  Area | Question to explore |
-|  --- | --- |
-|  External KV cache | Can a replacement worker reuse a previously computed prefix? |
-|  Cross-worker prefix reuse | Can independent model replicas retrieve the same cached prefix? |
-|  Autoscaling | How do scaling and worker participation respond to load? |
-|  Request pipeline | Where do latency, rejection, and worker load appear in the serving path? |
-
-## Documentation
-
-- [Architecture and system boundaries](docs/architecture.md)
-- [Local quickstart and example request](docs/quickstart.md)
-- [Deployment profiles and prerequisites](docs/deployment.md)
-- [EKS infrastructure and GPU scaffold](docs/eks.md)
-- [Logs, dashboards, and request correlation](docs/observability.md)
-- [Development and tests](docs/development.md)
+Experiments will be redesigned once the GPU deployment runs: colocated versus
+prefill/decode serving of GPT-OSS-120B, and LMCache on GPU workers.

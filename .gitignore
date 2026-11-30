@@ -221,3 +221,7 @@ __marimo__/
 
 /artifacts/
 /benchmark-results/
+
+# Local AI-generated docs, kept out of the repository
+/docs/
+/experiments/

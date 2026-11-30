@@ -15,7 +15,7 @@ module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "6.0.1"
 
-  name                = var.name
+  name = var.name
   cidr = var.vpc_cidr
   azs  = local.azs
 
@@ -101,6 +101,14 @@ module "eks" {
           }
         }
       }
+      iam_role_additional_policies = {
+        model_bucket = aws_iam_policy.model_bucket.arn
+      }
+      metadata_options = {
+        http_endpoint               = "enabled"
+        http_tokens                 = "required"
+        http_put_response_hop_limit = 2
+      }
       labels = {
         "inference/workload" = "gpu"
       }
@@ -113,4 +121,31 @@ module "eks" {
       }
     }
   } : name => group if name != "gpu" || var.gpu_node_count > 0 }
+}
+
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = module.vpc.vpc_id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = module.vpc.private_route_table_ids
+}
+
+resource "aws_iam_policy" "model_bucket" {
+  name = "${var.name}-model-bucket"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = "arn:aws:s3:::${var.model_bucket_name}"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = "arn:aws:s3:::${var.model_bucket_name}/*"
+      }
+    ]
+  })
 }

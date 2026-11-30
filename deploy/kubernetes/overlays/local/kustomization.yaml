@@ -4,11 +4,12 @@ kind: Kustomization
 resources:
   - ../../base
   - cache-pvc.yaml
+  - cache.yaml
 
 images:
   - name: mock-vllm
-    newName: vllm/vllm-openai-cpu
-    newTag: v0.31.0-arm64
+    newName: inference-vllm-lmcache
+    newTag: 0.31.0-d0959e0
 
 patches:
-  - path: deployment-patch.yaml
+  - path: worker-patch.yaml
