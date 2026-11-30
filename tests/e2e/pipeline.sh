@@ -6,6 +6,8 @@ NAMESPACE="${E2E_NAMESPACE:-inference}"
 KIND_CLUSTER="${E2E_KIND_CLUSTER:-inference-lab}"
 GATEWAY_IMAGE="${E2E_GATEWAY_IMAGE:-inference-gateway:e2e}"
 WORKER_IMAGE="${E2E_WORKER_IMAGE:-mock-vllm:e2e}"
+LMCACHE_WORKER_IMAGE="inference-vllm-lmcache:0.31.0-d0959e0"
+# Must match the tag pinned in deploy/kubernetes/overlays/local.
 LOCAL_PORT="${E2E_PORT:-18000}"
 PROMETHEUS_LOCAL_PORT="${E2E_PROMETHEUS_PORT:-19090}"
 LOKI_LOCAL_PORT="${E2E_LOKI_PORT:-13100}"
@@ -79,6 +81,7 @@ cleanup() {
     kubectl describe hpa -n "${NAMESPACE}" || true
     kubectl get events -n "${NAMESPACE}" --sort-by=.lastTimestamp || true
     kubectl logs -n "${NAMESPACE}" -l app=mock-vllm --all-containers --prefix --tail=100 || true
+    kubectl logs -n "${NAMESPACE}" -l app=kv-cache --all-containers --prefix --tail=100 || true
   fi
   for pid in "${gateway_port_forward_pid}" "${prometheus_port_forward_pid}" "${router_port_forward_pid}" "${loki_port_forward_pid}"; do
     if [[ -n "${pid}" ]]; then
@@ -112,10 +115,17 @@ if [[ "${AUTOSCALING}" != "1" ]]; then
   kind load docker-image \
     "${WORKER_IMAGE}" \
     --name "${KIND_CLUSTER}"
+else
+  docker build \
+    --tag "${LMCACHE_WORKER_IMAGE}" \
+    "${REPOSITORY_ROOT}/integrations/lmcache"
+  kind load docker-image \
+    "${LMCACHE_WORKER_IMAGE}" \
+    --name "${KIND_CLUSTER}"
 fi
 
 if [[ "${AUTOSCALING}" == "1" ]]; then
-  kubectl apply -k "${REPOSITORY_ROOT}/deploy/kubernetes/overlays/local-vllm-cpu"
+  kubectl apply -k "${REPOSITORY_ROOT}/deploy/kubernetes/overlays/local"
 else
   kubectl apply -k "${REPOSITORY_ROOT}/deploy/kubernetes/base"
 fi
@@ -134,6 +144,9 @@ echo "Checking Kubernetes workloads..."
 worker_rollout_timeout=60s
 if [[ "${AUTOSCALING}" == "1" ]]; then
   worker_rollout_timeout=15m
+fi
+if [[ "${AUTOSCALING}" == "1" ]]; then
+  kubectl rollout status deployment/kv-cache -n "${NAMESPACE}" --timeout=5m
 fi
 kubectl rollout status deployment/mock-vllm -n "${NAMESPACE}" --timeout="${worker_rollout_timeout}"
 kubectl --context "${current_context}" apply -f "${REPOSITORY_ROOT}/deploy/kubernetes/base/namespace.yaml"

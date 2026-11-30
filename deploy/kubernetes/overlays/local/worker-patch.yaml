@@ -10,9 +10,10 @@ spec:
     rollingUpdate: null
   template:
     spec:
+      nodeSelector:
+        kubernetes.io/arch: arm64
       containers:
         - name: worker
-          image: inference-vllm-lmcache:0.31.0-d0959e0
           args:
             - HuggingFaceTB/SmolLM2-135M-Instruct
             - --revision
@@ -39,3 +40,37 @@ spec:
           env:
             - name: LMCACHE_MP_TRANSFER_MODE
               value: engine_driven
+            - name: VLLM_CPU_OMP_THREADS_BIND
+              value: nobind
+            - name: OMP_NUM_THREADS
+              value: "4"
+            - name: HF_HOME
+              value: /cache/huggingface
+            - name: VLLM_CACHE_ROOT
+              value: /cache/vllm
+            - name: STARTUP_PROBE_TIMEOUT_SECONDS
+              value: "30"
+          startupProbe:
+            periodSeconds: 30
+            timeoutSeconds: 35
+            failureThreshold: 30
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+          volumeMounts:
+            - name: vllm-cache
+              mountPath: /cache
+            - name: shared-memory
+              mountPath: /dev/shm
+      volumes:
+        - name: vllm-cache
+          persistentVolumeClaim:
+            claimName: vllm-cache
+        - name: shared-memory
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi

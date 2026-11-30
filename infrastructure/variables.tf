@@ -51,6 +51,10 @@ variable "tags" {
 }
 
 variable "disk_size" {
-  type = number
+  type    = number
   default = 500
+}
+
+variable "model_bucket_name" {
+  type = string
 }

@@ -10,7 +10,7 @@ images:
     newTag: REPLACE_WITH_UNIQUE_BUILD_TAG
   - name: mock-vllm
     newName: vllm/vllm-openai
-    newTag: v0.8.5
+    newTag: v0.34.0
 
 configMapGenerator:
   - name: inference-gateway-config
