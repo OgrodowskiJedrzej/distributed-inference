@@ -1,0 +1,51 @@
+# Template: run.sh replaces __NAME__, __NAMESPACE__, __TARGET_URL__, __PROMETHEUS_URL__.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: __NAME__
+  namespace: __NAMESPACE__
+  labels:
+    app: inference-perf
+spec:
+  restartPolicy: Never
+  containers:
+    - name: inference-perf
+      image: quay.io/inference-perf/inference-perf:v0.7.1
+      env:
+        - name: TARGET_URL
+          value: "__TARGET_URL__"
+        - name: PROMETHEUS_URL
+          value: "__PROMETHEUS_URL__"
+      # computed_metrics adds per-request TTFT/TPOT/ITL to the per-request report (analyze.py reads them).
+      # The container stays alive after the run so run.sh can copy /results.
+      command:
+        - sh
+        - -c
+        - |
+          inference-perf --config_file /etc/config/config.yml \
+            --server.base_url "$TARGET_URL" \
+            --metrics.prometheus.url "$PROMETHEUS_URL" \
+            --report.request_lifecycle.per_request_fields.computed_metrics true
+          echo $? > /results/exit_code
+          touch /results/done
+          sleep 86400
+      volumeMounts:
+        - name: config
+          mountPath: /etc/config
+        - name: results
+          mountPath: /results
+      # inference-perf defaults num_workers to the CPU limit (else host CPUs), and each worker
+      # holds its own tokenizer (~0.5 GiB). Without a CPU limit it OOMs on many-core nodes.
+      resources:
+        requests:
+          cpu: "4"
+          memory: 4Gi
+        limits:
+          cpu: "4"
+          memory: 8Gi
+  volumes:
+    - name: config
+      configMap:
+        name: __NAME__
+    - name: results
+      emptyDir: {}

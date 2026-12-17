@@ -1,0 +1,26 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: gptoss-vllm
+  namespace: inference
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - inference
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - gptoss-colocated
+          - gptoss-pd
+  podTargetLabels:
+    - app
+    - llm-d.ai/role
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 5s
+      scrapeTimeout: 3s

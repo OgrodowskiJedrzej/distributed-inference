@@ -1,0 +1,54 @@
+# Prefill-heavy load: where prefill/decode split should matter most.
+# Rates sized for GPT-OSS-120B on 4 A100s (2 x TP=2); ~945 requests expected.
+# server.base_url and metrics.prometheus.url are set by run.sh.
+api:
+  type: completion
+  streaming: true
+server:
+  type: vllm
+  ignore_eos: true
+tokenizer:
+  pretrained_model_name_or_path: openai/gpt-oss-120b
+data:
+  type: random
+  input_distribution:
+    min: 8192
+    max: 8192
+    mean: 8192
+    std_dev: 0
+    total_count: 1200
+  output_distribution:
+    min: 256
+    max: 256
+    mean: 256
+    std_dev: 0
+    total_count: 1200
+load:
+  type: poisson
+  base_seed: 42
+  stages:
+    - rate: 0.5
+      duration: 90
+    - rate: 1
+      duration: 90
+    - rate: 2
+      duration: 90
+    - rate: 3
+      duration: 90
+    - rate: 4
+      duration: 90
+metrics:
+  type: prometheus
+  prometheus:
+    scrape_interval: 5
+report:
+  request_lifecycle:
+    summary: true
+    per_stage: true
+    per_request: true
+  prometheus:
+    summary: true
+    per_stage: true
+storage:
+  local_storage:
+    path: /results/reports
