@@ -85,6 +85,7 @@ module "eks" {
     }
     gpu = {
       ami_type       = "AL2023_x86_64_NVIDIA"
+      ami_id         = "" # module v21.0.0 drops ami_type when ami_id is null
       instance_types = [var.gpu_instance_type]
       capacity_type  = "ON_DEMAND"
       min_size       = var.gpu_node_count

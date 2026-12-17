@@ -225,3 +225,5 @@ __marimo__/
 # Local AI-generated docs, kept out of the repository
 /docs/
 /experiments/
+scripts/
+deploy/lambda/setup.sh
