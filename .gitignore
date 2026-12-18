@@ -226,4 +226,3 @@ __marimo__/
 /docs/
 /experiments/
 scripts/
-deploy/lambda/setup.sh

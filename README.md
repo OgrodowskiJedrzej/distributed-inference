@@ -4,59 +4,64 @@ An infrastructure project for distributed LLM serving on Kubernetes. I built thi
 
 ## Architecture
 
-The current stack combines a Go API gateway, llm-d routing, vLLM workers,
-Redis admission control, and optional external KV caching through LMCache.
+The stack is built from standard components: Envoy AI Gateway at the edge,
+the llm-d endpoint picker for prefill/decode-aware routing through the Gateway API
+Inference Extension, and vLLM workers that move KV cache over NIXL.
 
 ```mermaid
 flowchart TB
-    client["Client"]
+    client["Client: OpenAI-compatible API"]
 
-    subgraph eks ["Target architecture: Kubernetes on EKS"]
-        gateway["Go Gateway"]
-        router["llm-d Router: prefill and decode selection"]
-        redis["Redis: rate limiting"]
-        cache["LMCache: optional prefix reuse"]
+    subgraph cluster ["Target architecture: one Kubernetes cluster"]
+        gateway["Envoy AI Gateway: routing by model, token and request rate limits"]
+        redis["Redis: rate limit counters"]
+        epp["llm-d endpoint picker (ext_proc): selects prefill and decode Pods"]
+        cache["LMCache: optional shared KV cache"]
         observability["Observability: Prometheus, Grafana, Alloy, Loki"]
 
-        subgraph gpuNode ["One node: 4 GPUs"]
-            subgraph prefillWorkers ["Prefill workers: 1 Pod"]
+        subgraph pool ["InferencePool: one node, 4 GPUs"]
+            subgraph prefillWorkers ["Prefill Pod"]
                 prefill["vLLM + GPT-OSS-120B: 2 GPUs, TP=2"]
             end
-            subgraph decodeWorkers ["Decode workers: 1 Pod"]
-                sidecar["Decode routing sidecar"]
+            subgraph decodeWorkers ["Decode Pod"]
+                sidecar["Routing sidecar"]
                 decode["vLLM + GPT-OSS-120B: 2 GPUs, TP=2"]
             end
         end
 
-        gateway --> router
-        router --> sidecar
+        gateway <-->|Pick endpoints| epp
+        gateway --- redis
+        gateway -->|Request to decode Pod| sidecar
         sidecar -->|Prefill request| prefill
         sidecar -->|Generate response| decode
         prefill -->|NIXL KV transfer| decode
-        gateway --- redis
-        prefill -.->|Optional prefix cache| cache
-        router -.-> observability
+        prefill -.->|Optional KV offload| cache
+        epp -.-> observability
     end
 
     client --> gateway
 ```
 
 The project explores how to design, deploy, and benchmark distributed LLM
-inference systems. A Go gateway handles model policies and rate
-limiting, while llm-d routes requests to vLLM workers. Experiments cover external
-KV-cache reuse with LMCache, worker replacement, and metrics-driven autoscaling
-with KEDA.
+inference systems. Envoy AI Gateway routes requests by model name and enforces
+global request and token rate limits. For each request, the llm-d endpoint picker
+selects a prefill Pod and a decode Pod. The routing sidecar in the decode Pod
+runs prefill remotely, then decodes from the transferred KV cache.
+
+The repository also contains an LMCache setup for an external KV cache and a
+KEDA autoscaling component. Both target the CPU-only kind setup.
 
 Prometheus and Grafana expose service and worker metrics. Alloy collects Pod
 logs and forwards them to Loki.
 
-AWS infrastructure is defined with Terraform for Amazon EKS, including networking,
-CPU/GPU node groups, and an ECR repository. The diagram shows the planned
-GPT-OSS-120B deployment on one four-GPU node: separate prefill and decode workers,
-each holding a complete model replica sharded across two GPUs.
+AWS infrastructure for Amazon EKS is defined with Terraform: networking, CPU and
+GPU node groups, and an S3 bucket for model weights. The diagram shows the
+planned GPT-OSS-120B deployment on one four-GPU node: separate prefill and decode
+workers, each holding a complete model replica sharded across two GPUs.
 
 The measured runs used a smaller setup: one 2x H100 VM, one GPU per vLLM
-instance (TP=1). See the experiment below.
+instance (TP=1). Those runs sent traffic straight to the llm-d endpoint picker
+in standalone mode, not through Envoy AI Gateway. See the experiment below.
 
 ## Experiment: colocated vs prefill/decode serving
 
