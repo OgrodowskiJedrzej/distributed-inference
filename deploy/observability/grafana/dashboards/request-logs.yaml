@@ -58,7 +58,7 @@ data:
             "multi": true,
             "name": "component",
             "options": [],
-            "query": "inference-gateway,llmd-epp,mock-vllm,kv-cache",
+            "query": "llmd-epp,mock-vllm,kv-cache",
             "type": "custom"
           }
         ]
