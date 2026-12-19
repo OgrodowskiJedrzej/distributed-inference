@@ -1,0 +1,46 @@
+{{- if eq .Values.mode "pd" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gptoss-decode
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.decode.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gptoss-pd
+      llm-d.ai/role: decode
+  template:
+    metadata:
+      labels:
+        app: gptoss-pd
+        llm-d.ai/role: decode
+    spec:
+      terminationGracePeriodSeconds: 60  # > vLLM --shutdown-timeout=45
+      initContainers:
+        # EPP routes to the sidecar (8000), it runs prefill on the pod named in
+        # x-llm-d-prefiller-host-port, then decode on the local model server (8200)
+        - name: routing-sidecar
+          image: {{ .Values.sidecarImage }}
+          restartPolicy: Always
+          args:
+            - --port=8000
+            - --kv-connector=nixlv2
+            - --zap-log-level=1
+            - --secure-serving=false
+          ports:
+            - name: sidecar
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: 500m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+      containers:
+        {{- include "gptoss.container" (dict "root" $ "port" 8200 "kvRole" "kv_consumer" "tp" .Values.decode.tp) | nindent 8 }}
+      {{- include "gptoss.volumes" . | nindent 6 }}
+{{- end }}

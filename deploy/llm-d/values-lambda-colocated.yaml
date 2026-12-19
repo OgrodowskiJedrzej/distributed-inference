@@ -1,4 +1,0 @@
-router:
-  modelServers:
-    matchLabels:
-      app: gptoss-colocated

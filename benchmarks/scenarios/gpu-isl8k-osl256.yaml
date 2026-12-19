@@ -1,5 +1,4 @@
 # Prefill-heavy load: where prefill/decode split should matter most.
-# Rates sized for GPT-OSS-120B on 4 A100s (2 x TP=2); ~945 requests expected.
 # server.base_url and metrics.prometheus.url are set by run.sh.
 api:
   type: completion

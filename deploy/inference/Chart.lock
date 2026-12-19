@@ -1,0 +1,6 @@
+dependencies:
+- name: llm-d-router-gateway
+  repository: oci://ghcr.io/llm-d/charts
+  version: v1.1.0
+digest: sha256:b3da9d891a2bbb947fb6369dc5fe495523a4f9b7a6ff68f1ed61d63d56183882
+generated: "2026-12-19T12:38:55.436304+01:00"

@@ -3,7 +3,7 @@
 # as a single-node k3s cluster for the GPT-OSS-120B experiment. Run from the repo root.
 set -euo pipefail
 
-# Envoy Gateway v1.8.1 CRDs are rejected by Kubernetes 1.37; see deploy/platform/gateway/install.sh.
+# Envoy Gateway v1.8.1 CRDs are rejected by Kubernetes 1.37; see deploy/install.sh.
 K3S_VERSION=v1.34.13+k3s1
 DEVICE_PLUGIN_VERSION=0.20.2
 MONITORING_CHART_VERSION=92.16.1
@@ -72,10 +72,6 @@ helm upgrade --install monitoring oci://ghcr.io/prometheus-community/charts/kube
   --set prometheus.prometheusSpec.resources.requests.memory=2Gi \
   --wait --timeout 10m
 
-echo "== namespace inference, InferencePool CRDs"
-kubectl create namespace inference --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/v1.6.2/v1-manifests.yaml
-
 echo "== pre-pull images"
 sudo k3s ctr -n k8s.io images pull "$VLLM_IMAGE"
 sudo k3s ctr -n k8s.io images pull "$SIDECAR_IMAGE"
@@ -88,13 +84,6 @@ cat <<'EOF'
 
 Setup done. Next steps (from repo root):
   export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-  kubectl apply -f deploy/lambda/colocated.yaml -f deploy/lambda/pd.yaml -f deploy/lambda/podmonitor.yaml
-  CHART=oci://ghcr.io/llm-d/charts/llm-d-router-standalone@sha256:c1d1af55382ef1097188d188070385c6de02b771f34681678e658a59e975024c
-  helm upgrade --install llmd "$CHART" -n inference -f deploy/llm-d/values.yaml -f deploy/llm-d/values-lambda-colocated.yaml
-  helm upgrade --install llmd-pd "$CHART" -n inference -f deploy/llm-d/values.yaml -f deploy/llm-d/values-pd.yaml
-  kubectl -n inference get pods -w   # model load takes several minutes
-  KUBE_CONTEXT=default TARGET_URL=http://llmd-epp.inference:8081 WORKER_SELECTOR=app=gptoss-colocated \
-    benchmarks/run.sh benchmarks/scenarios/gpu-isl8k-osl256.yaml colocated-isl8k
-  KUBE_CONTEXT=default TARGET_URL=http://llmd-pd-epp.inference:8081 WORKER_SELECTOR=app=gptoss-pd \
-    benchmarks/run.sh benchmarks/scenarios/gpu-isl8k-osl256.yaml pd-isl8k
+  KUBE_CONTEXT=default deploy/install.sh lambda pd-1p1d-tp1
+  KUBE_CONTEXT=default benchmarks/run.sh benchmarks/scenarios/gpu-isl8k-osl256.yaml pd-1p1d-tp1-isl8k
 EOF

@@ -13,9 +13,9 @@ RUN_NAME=$2
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CTX=${KUBE_CONTEXT:-$(kubectl config current-context)}
 NAMESPACE=${NAMESPACE:-inference}
-TARGET_URL=${TARGET_URL:-http://inference-sim.inference:8000}
+TARGET_URL=${TARGET_URL:-http://llm-d-inference-gateway.envoy-gateway-system:80}
 PROMETHEUS_URL=${PROMETHEUS_URL:-http://monitoring-kube-prometheus-prometheus.monitoring:9090}
-WORKER_SELECTOR=${WORKER_SELECTOR:-app=inference-sim}
+WORKER_SELECTOR=${WORKER_SELECTOR:-app in (gptoss-colocated,gptoss-pd)}
 POD_TEMPLATE="$ROOT/benchmarks/k8s/inference-perf-pod.yaml"
 # Sum of stage durations plus margin for image pull, tokenizer download and data generation.
 TIMEOUT_SECONDS=${TIMEOUT_SECONDS:-$(awk '/^ *duration:/ {s += $2} END {print s + 900}' "$SCENARIO")}

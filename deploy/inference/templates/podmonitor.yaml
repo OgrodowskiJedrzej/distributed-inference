@@ -1,14 +1,15 @@
+{{- if .Capabilities.APIVersions.Has "monitoring.coreos.com/v1/PodMonitor" }}
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
   name: gptoss-vllm
-  namespace: inference
+  namespace: {{ .Release.Namespace }}
   labels:
     release: monitoring
 spec:
   namespaceSelector:
     matchNames:
-      - inference
+      - {{ .Release.Namespace }}
   selector:
     matchExpressions:
       - key: app
@@ -24,3 +25,4 @@ spec:
       path: /metrics
       interval: 5s
       scrapeTimeout: 3s
+{{- end }}

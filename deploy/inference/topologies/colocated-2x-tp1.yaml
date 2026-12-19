@@ -1,0 +1,2 @@
+mode: colocated
+colocated: {replicas: 2, tp: 1}

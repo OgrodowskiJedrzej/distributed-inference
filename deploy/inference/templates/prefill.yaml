@@ -1,0 +1,25 @@
+{{- if eq .Values.mode "pd" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gptoss-prefill
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.prefill.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gptoss-pd
+      llm-d.ai/role: prefill
+  template:
+    metadata:
+      labels:
+        app: gptoss-pd
+        llm-d.ai/role: prefill
+    spec:
+      terminationGracePeriodSeconds: 60  # > vLLM --shutdown-timeout=45
+      containers:
+        {{- include "gptoss.container" (dict "root" $ "port" 8000 "kvRole" "kv_producer" "tp" .Values.prefill.tp) | nindent 8 }}
+      {{- include "gptoss.volumes" . | nindent 6 }}
+{{- end }}

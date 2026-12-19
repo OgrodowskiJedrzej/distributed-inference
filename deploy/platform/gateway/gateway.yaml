@@ -12,10 +12,29 @@ metadata:
   namespace: inference
 spec:
   gatewayClassName: envoy-ai-gateway
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: llm-d-inference-gateway
   listeners:
     - name: http
       protocol: HTTP
       port: 80
+---
+# Fixed Service name so clients can use
+# http://llm-d-inference-gateway.envoy-gateway-system:80.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: llm-d-inference-gateway
+  namespace: inference
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        name: llm-d-inference-gateway
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
@@ -29,27 +48,3 @@ spec:
       name: llm-d-inference-gateway
   connection:
     bufferLimit: 50Mi
----
-apiVersion: aigateway.envoyproxy.io/v1beta1
-kind: AIGatewayRoute
-metadata:
-  name: gpt-oss
-  namespace: inference
-spec:
-  parentRefs:
-    - name: llm-d-inference-gateway
-      kind: Gateway
-      group: gateway.networking.k8s.io
-  rules:
-    - matches:
-        - headers:
-            - type: Exact
-              name: x-ai-eg-model
-              value: openai/gpt-oss-120b
-      backendRefs:
-        - group: inference.networking.k8s.io
-          kind: InferencePool
-          name: llmd
-  llmRequestCosts:
-    - metadataKey: llm_total_token
-      type: TotalToken

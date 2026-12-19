@@ -1,0 +1,9 @@
+apiVersion: v2
+name: inference
+description: GPT-OSS-120B serving (vLLM or llm-d-inference-sim) behind the llm-d router and Envoy AI Gateway.
+type: application
+version: 0.1.0
+dependencies:
+  - name: llm-d-router-gateway
+    version: v1.1.0
+    repository: oci://ghcr.io/llm-d/charts

@@ -1,0 +1,11 @@
+mode: pd
+prefill: {replicas: 1, tp: 1}
+decode: {replicas: 1, tp: 1}
+
+llm-d-router-gateway:
+  router:
+    modelServers:
+      matchLabels:
+        app: gptoss-pd
+    epp:
+      pluginsConfigFile: pd-config.yaml

@@ -1,0 +1,23 @@
+{{- if eq .Values.mode "colocated" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gptoss-colocated
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.colocated.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gptoss-colocated
+  template:
+    metadata:
+      labels:
+        app: gptoss-colocated
+    spec:
+      terminationGracePeriodSeconds: 60  # > vLLM --shutdown-timeout=45
+      containers:
+        {{- include "gptoss.container" (dict "root" $ "port" 8000 "kvRole" "" "tp" .Values.colocated.tp) | nindent 8 }}
+      {{- include "gptoss.volumes" . | nindent 6 }}
+{{- end }}

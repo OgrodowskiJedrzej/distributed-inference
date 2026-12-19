@@ -226,3 +226,6 @@ __marimo__/
 /docs/
 /experiments/
 scripts/
+
+# Helm dependency archives, rebuilt from Chart.lock
+deploy/inference/charts/
