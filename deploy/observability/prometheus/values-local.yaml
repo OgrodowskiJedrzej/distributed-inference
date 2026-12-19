@@ -15,12 +15,6 @@ kubernetesServiceMonitors:
 
 grafana:
   defaultDashboardsEnabled: false
-  additionalDataSources:
-    - name: Loki
-      type: loki
-      uid: loki
-      access: proxy
-      url: http://loki-gateway.monitoring.svc.cluster.local
   resources:
     requests:
       cpu: 50m

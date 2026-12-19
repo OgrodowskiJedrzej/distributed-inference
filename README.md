@@ -17,7 +17,7 @@ flowchart TB
         redis["Redis: rate limit counters"]
         epp["llm-d endpoint picker (ext_proc): selects prefill and decode Pods"]
         cache["LMCache: optional shared KV cache"]
-        observability["Observability: Prometheus, Grafana, Alloy, Loki"]
+        observability["Observability: Prometheus, Grafana"]
 
         subgraph pool ["InferencePool: one node, 4 GPUs"]
             subgraph prefillWorkers ["Prefill Pod"]
@@ -48,11 +48,9 @@ global request and token rate limits. For each request, the llm-d endpoint picke
 selects a prefill Pod and a decode Pod. The routing sidecar in the decode Pod
 runs prefill remotely, then decodes from the transferred KV cache.
 
-The repository also contains an LMCache setup for an external KV cache and a
-KEDA autoscaling component. Both target the CPU-only kind setup.
+The repository also contains an LMCache setup for an external KV cache.
 
-Prometheus and Grafana expose service and worker metrics. Alloy collects Pod
-logs and forwards them to Loki.
+Prometheus and Grafana expose service and worker metrics.
 
 AWS infrastructure for Amazon EKS is defined with Terraform: networking, CPU and
 GPU node groups, and an S3 bucket for model weights. The diagram shows the

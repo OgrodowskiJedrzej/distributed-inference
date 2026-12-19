@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gptoss-pd-dashboard
+  namespace: {{ .Release.Namespace }}
+  labels:
+    grafana_dashboard: "1"
+data:
+  gptoss-pd.json: |-
+{{ .Files.Get "dashboards/pd.json" | indent 4 }}

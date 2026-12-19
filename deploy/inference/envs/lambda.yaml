@@ -1,2 +1,9 @@
 backend: vllm
 gpus: 2
+
+llm-d-router-gateway:
+  router:
+    monitoring:
+      interval: 5s
+      prometheus:
+        enabled: true
